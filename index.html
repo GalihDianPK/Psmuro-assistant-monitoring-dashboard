@@ -285,38 +285,57 @@
                 </div>
 
 
-                <!-- Assistant -->
-                 <!-- <div class="filter-group">
+                <!-- Assistant (Searchable Combobox) -->
+                <div class="filter-group filter-group-assistant">
 
-                    <label for="assistantFilter">
+                    <label for="assistantSearchInput">
                         Asisten
                     </label>
 
-                    <input
-                        type="text"
-                        id="assistantFilter"
-                        list="assistantOptions"
-                        placeholder="Cari nama asisten..."
-                        autocomplete="off"
-                    >
+                    <div class="assistant-combobox" id="assistantCombobox">
 
-                    <datalist id="assistantOptions"></datalist>
+                        <input
+                            type="text"
+                            id="assistantSearchInput"
+                            class="assistant-search-input"
+                            placeholder="Cari nama asisten..."
+                            autocomplete="off"
+                            role="combobox"
+                            aria-expanded="false"
+                            aria-autocomplete="list"
+                            aria-controls="assistantDropdown"
+                        >
 
-                </div> -->
-                
-                <div class="filter-group">
+                        <button
+                            type="button"
+                            id="assistantClearBtn"
+                            class="assistant-clear-btn hidden"
+                            aria-label="Hapus pilihan asisten"
+                            title="Tampilkan semua asisten"
+                        >&times;</button>
 
-                    <label for="assistantFilter">
-                        Asisten
-                    </label>
+                        <button
+                            type="button"
+                            id="assistantToggleBtn"
+                            class="assistant-toggle-btn"
+                            aria-label="Buka daftar asisten"
+                            tabindex="-1"
+                        >
+                            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden="true">
+                                <path d="M2.5 4.5L6 8L9.5 4.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                            </svg>
+                        </button>
 
-                    <select id="assistantFilter">
+                        <input type="hidden" id="assistantFilter" value="all">
 
-                        <option value="all">
-                            Semua Asisten
-                        </option>
+                        <div
+                            id="assistantDropdown"
+                            class="assistant-dropdown hidden"
+                            role="listbox"
+                            aria-label="Daftar Asisten"
+                        ></div>
 
-                    </select>
+                    </div>
 
                 </div>
 

@@ -57,6 +57,13 @@
             assistant: "all"
         },
 
+        assistantCombobox: {
+            available: [],
+            filteredOptions: [],
+            open: false,
+            activeIndex: -1
+        },
+
         pagination: {
             attendance: { page: 1, pageSize: 50 },
             assistants: { page: 1, pageSize: 25 }
@@ -89,6 +96,11 @@
         labFilter: document.getElementById("labFilter"),
         jobFilter: document.getElementById("jobFilter"),
         assistantFilter: document.getElementById("assistantFilter"),
+        assistantCombobox: document.getElementById("assistantCombobox"),
+        assistantSearchInput: document.getElementById("assistantSearchInput"),
+        assistantClearBtn: document.getElementById("assistantClearBtn"),
+        assistantToggleBtn: document.getElementById("assistantToggleBtn"),
+        assistantDropdown: document.getElementById("assistantDropdown"),
 
         resetFilters: document.getElementById("resetFilters"),
 
@@ -355,15 +367,8 @@
             }
         );
 
-        // ASSISTANT
-        el.assistantFilter?.addEventListener(
-            "change",
-            event => {
-                state.filters.assistant = event.target.value;
-                resetPagination();
-                renderCurrentPage();
-            }
-        );
+        // ASSISTANT (SEARCHABLE COMBOBOX)
+        setupAssistantCombobox();
 
         // RESET
         el.resetFilters?.addEventListener(
@@ -373,26 +378,334 @@
     }
 
     // ========================================================
+    // SEARCHABLE ASSISTANT COMBOBOX
+    // ========================================================
+
+    function matchesLabFilter(domicile, labFilter) {
+        if (labFilter === "all") return true;
+        return domicile === labFilter ||
+               (labFilter === "LAB_D" && (domicile === "Depok" || domicile === "LAB_D")) ||
+               (labFilter === "LAB_J" && (domicile === "Kalimalang" || domicile === "LAB_J")) ||
+               (labFilter === "LAB_K" && (domicile === "Karawaci" || domicile === "LAB_K"));
+    }
+
+    function matchesJobFilter(assistant, jobFilter) {
+        if (jobFilter === "all") return true;
+        return String(assistant.job) === String(jobFilter) ||
+               (jobFilter === "1" && (assistant.job === "1" || assistant.jobName === "PSMURO"));
+    }
+
+    function getSelectedAssistantName() {
+        if (state.filters.assistant === "all") return "";
+        const list = state.assistantCombobox.available.length
+            ? state.assistantCombobox.available
+            : (state.data?.assistants || []);
+        const found = list.find(a => String(a.id) === String(state.filters.assistant));
+        return found ? String(found.name || "") : "";
+    }
+
+    function syncAssistantInputDisplay() {
+        const hasSelection = state.filters.assistant !== "all";
+        const displayName = hasSelection ? getSelectedAssistantName() : "";
+
+        if (el.assistantFilter) {
+            el.assistantFilter.value = hasSelection ? state.filters.assistant : "all";
+        }
+        if (el.assistantSearchInput) {
+            el.assistantSearchInput.value = displayName;
+        }
+        if (el.assistantClearBtn) {
+            el.assistantClearBtn.classList.toggle("hidden", !hasSelection);
+        }
+        if (el.assistantCombobox) {
+            el.assistantCombobox.classList.toggle("has-selection", hasSelection);
+        }
+    }
+
+    function highlightSearchMatch(text, rawQuery) {
+        const str = String(text || "");
+        const query = String(rawQuery || "").trim();
+        if (!query) return escapeHTML(str);
+
+        const idx = str.toLowerCase().indexOf(query.toLowerCase());
+        if (idx === -1) return escapeHTML(str);
+
+        const before = escapeHTML(str.slice(0, idx));
+        const match = escapeHTML(str.slice(idx, idx + query.length));
+        const after = escapeHTML(str.slice(idx + query.length));
+        return `${before}<mark>${match}</mark>${after}`;
+    }
+
+    function renderAssistantDropdown(searchQuery = "") {
+        if (!el.assistantDropdown) return;
+
+        const trimmed = String(searchQuery || "").trim();
+        const q = trimmed.toLowerCase();
+        const options = [];
+
+        if (!q || "semua asisten".includes(q)) {
+            options.push({ id: "all", name: "Semua Asisten" });
+        }
+
+        state.assistantCombobox.available.forEach(assistant => {
+            const name = String(assistant.name || "");
+            if (!q || name.toLowerCase().includes(q)) {
+                options.push({
+                    id: String(assistant.id),
+                    name
+                });
+            }
+        });
+
+        state.assistantCombobox.filteredOptions = options;
+
+        if (options.length === 0) {
+            state.assistantCombobox.activeIndex = -1;
+            el.assistantDropdown.innerHTML = `
+                <div class="assistant-option-empty">
+                    Asisten tidak ditemukan
+                </div>
+            `;
+            return;
+        }
+
+        if (q) {
+            state.assistantCombobox.activeIndex = 0;
+        } else {
+            const selectedIdx = options.findIndex(
+                opt => String(opt.id) === String(state.filters.assistant)
+            );
+            state.assistantCombobox.activeIndex = selectedIdx >= 0 ? selectedIdx : 0;
+        }
+
+        el.assistantDropdown.innerHTML = options.map((opt, index) => {
+            const isSelected = String(opt.id) === String(state.filters.assistant);
+            const isActive = index === state.assistantCombobox.activeIndex;
+            const classes = [
+                "assistant-option",
+                isSelected ? "is-selected" : "",
+                isActive ? "is-active" : ""
+            ].filter(Boolean).join(" ");
+
+            const labelHtml = opt.id === "all"
+                ? escapeHTML(opt.name)
+                : highlightSearchMatch(opt.name, trimmed);
+
+            return `
+                <button
+                    type="button"
+                    class="${classes}"
+                    role="option"
+                    aria-selected="${isSelected ? "true" : "false"}"
+                    data-value="${escapeHTML(opt.id)}"
+                    data-index="${index}"
+                >
+                    <span class="assistant-option-name">${labelHtml}</span>
+                </button>
+            `;
+        }).join("");
+
+        scrollActiveAssistantOptionIntoView();
+    }
+
+    function updateAssistantActiveOptionVisual() {
+        if (!el.assistantDropdown) return;
+        const buttons = el.assistantDropdown.querySelectorAll(".assistant-option");
+        buttons.forEach((btn, idx) => {
+            btn.classList.toggle("is-active", idx === state.assistantCombobox.activeIndex);
+        });
+        scrollActiveAssistantOptionIntoView();
+    }
+
+    function scrollActiveAssistantOptionIntoView() {
+        if (!el.assistantDropdown) return;
+        const activeBtn = el.assistantDropdown.querySelector(".assistant-option.is-active");
+        if (activeBtn) {
+            activeBtn.scrollIntoView({ block: "nearest" });
+        }
+    }
+
+    function openAssistantDropdown(searchQuery = "") {
+        if (!el.assistantDropdown) return;
+        state.assistantCombobox.open = true;
+        el.assistantCombobox?.classList.add("is-open");
+        el.assistantSearchInput?.setAttribute("aria-expanded", "true");
+        el.assistantDropdown.classList.remove("hidden");
+        renderAssistantDropdown(searchQuery);
+    }
+
+    function closeAssistantDropdown(restoreDisplay = true) {
+        state.assistantCombobox.open = false;
+        state.assistantCombobox.activeIndex = -1;
+        el.assistantCombobox?.classList.remove("is-open");
+        el.assistantSearchInput?.setAttribute("aria-expanded", "false");
+        el.assistantDropdown?.classList.add("hidden");
+        if (restoreDisplay) {
+            syncAssistantInputDisplay();
+        }
+    }
+
+    function selectAssistant(assistantId) {
+        const nextVal = assistantId ? String(assistantId) : "all";
+        const changed = String(state.filters.assistant) !== nextVal;
+
+        state.filters.assistant = nextVal;
+        syncAssistantInputDisplay();
+        closeAssistantDropdown(false);
+
+        if (changed) {
+            resetPagination();
+            renderCurrentPage();
+        }
+    }
+
+    function setupAssistantCombobox() {
+        if (!el.assistantCombobox || !el.assistantSearchInput) return;
+
+        el.assistantSearchInput.addEventListener("focus", () => {
+            if (!state.assistantCombobox.open) {
+                openAssistantDropdown("");
+            }
+            if (state.filters.assistant !== "all") {
+                setTimeout(() => el.assistantSearchInput?.select(), 0);
+            }
+        });
+
+        el.assistantSearchInput.addEventListener("click", () => {
+            if (!state.assistantCombobox.open) {
+                openAssistantDropdown("");
+            }
+        });
+
+        el.assistantSearchInput.addEventListener("input", event => {
+            const val = event.target.value;
+
+            if (val === "") {
+                if (state.filters.assistant !== "all") {
+                    state.filters.assistant = "all";
+                    if (el.assistantFilter) el.assistantFilter.value = "all";
+                    el.assistantClearBtn?.classList.add("hidden");
+                    el.assistantCombobox?.classList.remove("has-selection");
+                    resetPagination();
+                    renderCurrentPage();
+                }
+                openAssistantDropdown("");
+                return;
+            }
+
+            openAssistantDropdown(val);
+        });
+
+        el.assistantSearchInput.addEventListener("keydown", event => {
+            const options = state.assistantCombobox.filteredOptions;
+
+            switch (event.key) {
+                case "ArrowDown":
+                    event.preventDefault();
+                    if (!state.assistantCombobox.open) {
+                        openAssistantDropdown("");
+                    } else if (options.length > 0) {
+                        state.assistantCombobox.activeIndex =
+                            (state.assistantCombobox.activeIndex + 1) % options.length;
+                        updateAssistantActiveOptionVisual();
+                    }
+                    break;
+
+                case "ArrowUp":
+                    event.preventDefault();
+                    if (!state.assistantCombobox.open) {
+                        openAssistantDropdown("");
+                    } else if (options.length > 0) {
+                        state.assistantCombobox.activeIndex =
+                            (state.assistantCombobox.activeIndex - 1 + options.length) % options.length;
+                        updateAssistantActiveOptionVisual();
+                    }
+                    break;
+
+                case "Enter":
+                    if (state.assistantCombobox.open && options.length > 0) {
+                        event.preventDefault();
+                        const idx = state.assistantCombobox.activeIndex >= 0
+                            ? state.assistantCombobox.activeIndex
+                            : 0;
+                        const chosen = options[idx];
+                        if (chosen) {
+                            selectAssistant(chosen.id);
+                        }
+                    }
+                    break;
+
+                case "Escape":
+                    if (state.assistantCombobox.open) {
+                        event.preventDefault();
+                        closeAssistantDropdown(true);
+                    }
+                    break;
+
+                case "Tab":
+                    if (state.assistantCombobox.open) {
+                        closeAssistantDropdown(true);
+                    }
+                    break;
+            }
+        });
+
+        el.assistantToggleBtn?.addEventListener("mousedown", event => {
+            event.preventDefault();
+            if (state.assistantCombobox.open) {
+                closeAssistantDropdown(true);
+            } else {
+                el.assistantSearchInput?.focus();
+                openAssistantDropdown("");
+            }
+        });
+
+        el.assistantClearBtn?.addEventListener("mousedown", event => {
+            event.preventDefault();
+            selectAssistant("all");
+        });
+
+        el.assistantDropdown?.addEventListener("mousedown", event => {
+            event.preventDefault();
+        });
+
+        el.assistantDropdown?.addEventListener("click", event => {
+            const optionBtn = event.target.closest(".assistant-option");
+            if (!optionBtn) return;
+            selectAssistant(optionBtn.dataset.value);
+        });
+
+        document.addEventListener("click", event => {
+            if (
+                state.assistantCombobox.open &&
+                !el.assistantCombobox?.contains(event.target)
+            ) {
+                closeAssistantDropdown(true);
+            }
+        });
+    }
+
+    // ========================================================
     // UPDATE ASSISTANT DROPDOWN (CASCADING)
     // ========================================================
 
     function updateAssistantDropdown() {
-        if (!el.assistantFilter || !state.data) return;
+        if (!state.data) return;
 
-        const currentSelected = el.assistantFilter.value;
+        const currentSelected = state.filters.assistant || "all";
         let availableAssistants = [...(state.data.assistants || [])];
 
         // Filter by Lab
         if (state.filters.lab !== "all") {
             availableAssistants = availableAssistants.filter(
-                a => a.domicile === state.filters.lab
+                a => matchesLabFilter(a.domicile, state.filters.lab)
             );
         }
 
         // Filter by Job
         if (state.filters.job !== "all") {
             availableAssistants = availableAssistants.filter(
-                a => a.job === state.filters.job
+                a => matchesJobFilter(a, state.filters.job)
             );
         }
 
@@ -403,24 +716,21 @@
             )
         );
 
-        // Render options
-        el.assistantFilter.innerHTML = `
-            <option value="all">Semua Asisten</option>
-            ${availableAssistants.map(assistant => `
-                <option value="${escapeHTML(assistant.id)}">
-                    ${escapeHTML(assistant.name)}
-                </option>
-            `).join("")}
-        `;
+        state.assistantCombobox.available = availableAssistants;
 
         // Restore selected value if still valid
-        const stillExists = availableAssistants.some(a => String(a.id) === String(currentSelected));
+        const stillExists = availableAssistants.some(
+            a => String(a.id) === String(currentSelected)
+        );
 
-        if (stillExists && currentSelected !== "all") {
-            el.assistantFilter.value = currentSelected;
-        } else {
-            el.assistantFilter.value = "all";
+        if (!stillExists || currentSelected === "all") {
             state.filters.assistant = "all";
+        }
+
+        syncAssistantInputDisplay();
+
+        if (state.assistantCombobox.open) {
+            renderAssistantDropdown(el.assistantSearchInput?.value || "");
         }
     }
 
@@ -519,8 +829,8 @@
         if (el.dateFilter) el.dateFilter.value = "";
         if (el.labFilter) el.labFilter.value = "all";
         if (el.jobFilter) el.jobFilter.value = "all";
-        if (el.assistantFilter) el.assistantFilter.value = "all";
 
+        closeAssistantDropdown(false);
         updateDateFilterBounds();
         resetPagination();
         updateAssistantDropdown();
@@ -596,20 +906,16 @@
 
         // LAB
         if (filters.lab !== "all") {
-            assistants = assistants.filter(assistant => {
-                return assistant.domicile === filters.lab ||
-                       (filters.lab === "LAB_D" && (assistant.domicile === "Depok" || assistant.domicile === "LAB_D")) ||
-                       (filters.lab === "LAB_J" && (assistant.domicile === "Kalimalang" || assistant.domicile === "LAB_J")) ||
-                       (filters.lab === "LAB_K" && (assistant.domicile === "Karawaci" || assistant.domicile === "LAB_K"));
-            });
+            assistants = assistants.filter(assistant =>
+                matchesLabFilter(assistant.domicile, filters.lab)
+            );
         }
 
         // JOB
         if (filters.job !== "all") {
-            assistants = assistants.filter(assistant => {
-                return String(assistant.job) === String(filters.job) ||
-                       (filters.job === "1" && (assistant.job === "1" || assistant.jobName === "PSMURO"));
-            });
+            assistants = assistants.filter(assistant =>
+                matchesJobFilter(assistant, filters.job)
+            );
         }
 
         // ASSISTANT
