@@ -272,6 +272,47 @@ img {
     flex-shrink: 0;
 }
 
+.status-dot.role-coadmin {
+    background: var(--info);
+}
+
+.role-action-btn {
+    width: 100%;
+    margin-top: 8px;
+    padding: 8px 10px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+
+    background: var(--surface);
+    color: var(--text-secondary);
+
+    font-size: 11px;
+    font-weight: 600;
+
+    transition:
+        background var(--transition),
+        color var(--transition),
+        border-color var(--transition);
+}
+
+.role-action-btn:hover {
+    background: #f1f4f6;
+    color: var(--primary);
+    border-color: #cfd8de;
+}
+
+.role-action-btn.is-admin {
+    background: #fef6f6;
+    color: var(--danger);
+    border-color: #edd4d4;
+}
+
+.role-action-btn.is-admin:hover {
+    background: #fbecec;
+    color: #932b2b;
+}
+
 
 /* =========================================================
    7. MAIN CONTENT
@@ -761,7 +802,7 @@ img {
 .kpi-grid {
     display: grid;
 
-    grid-template-columns: repeat(5, minmax(0, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
 
     gap: 14px;
 
@@ -2086,4 +2127,177 @@ img {
         padding: 11px 12px;
     }
 
+}
+
+/* =========================================================
+   ADMIN LOGIN MODAL
+   ========================================================= */
+
+.modal-overlay {
+    position: fixed;
+    inset: 0;
+
+    padding: 16px;
+
+    background: rgba(26, 31, 36, 0.45);
+    backdrop-filter: blur(2px);
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    z-index: 200;
+}
+
+.modal-card {
+    width: 100%;
+    max-width: 380px;
+
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    box-shadow: var(--shadow-md);
+
+    overflow: hidden;
+}
+
+.modal-header {
+    padding: 18px 20px 14px;
+    border-bottom: 1px solid var(--border);
+
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.modal-header h3 {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+}
+
+.modal-header p {
+    margin: 4px 0 0;
+    font-size: 11px;
+    line-height: 1.5;
+    color: var(--text-secondary);
+}
+
+.modal-close-btn {
+    width: 28px;
+    height: 28px;
+
+    border: none;
+    border-radius: var(--radius-sm);
+
+    background: transparent;
+    color: var(--text-muted);
+
+    font-size: 18px;
+    line-height: 1;
+    flex-shrink: 0;
+
+    display: flex;
+    align-items: center;
+    justify-content: center;
+
+    transition:
+        background var(--transition),
+        color var(--transition);
+}
+
+.modal-close-btn:hover {
+    background: #f1f4f6;
+    color: var(--text);
+}
+
+.modal-body {
+    padding: 18px 20px 20px;
+}
+
+.modal-label {
+    display: block;
+    margin-bottom: 6px;
+
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+}
+
+.modal-input {
+    width: 100%;
+    height: 38px;
+    padding: 0 12px;
+
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+
+    background: var(--surface);
+    color: var(--text);
+
+    font-size: 12px;
+    outline: none;
+
+    transition:
+        border-color var(--transition),
+        box-shadow var(--transition);
+}
+
+.modal-input:focus {
+    border-color: var(--primary-light);
+    box-shadow: 0 0 0 2px rgba(61, 97, 120, 0.1);
+}
+
+.modal-error {
+    margin-top: 8px;
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--danger);
+}
+
+.modal-actions {
+    margin-top: 16px;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 8px;
+}
+
+.btn-secondary,
+.btn-primary {
+    height: 36px;
+    padding: 0 14px;
+
+    border-radius: var(--radius-sm);
+    font-size: 11px;
+    font-weight: 600;
+
+    transition:
+        background var(--transition),
+        color var(--transition),
+        border-color var(--transition);
+}
+
+.btn-secondary {
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+}
+
+.btn-secondary:hover {
+    background: #f1f4f6;
+    color: var(--text);
+}
+
+.btn-primary {
+    border: 1px solid var(--primary);
+    background: var(--primary);
+    color: #ffffff;
+}
+
+.btn-primary:hover {
+    background: var(--primary-light);
+    border-color: var(--primary-light);
 }

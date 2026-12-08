@@ -82,8 +82,8 @@
                     <span class="nav-text">Aktivitas</span>
                 </a>
 
-                <!-- ESTIMASI HONOR -->
-                <a href="#" class="nav-item" data-page="honor">
+                <!-- ESTIMASI HONOR (ADMIN ONLY) -->
+                <a href="#" class="nav-item hidden" data-page="honor">
                     <span class="nav-icon">Rp</span>
                     <span class="nav-text">Estimasi Honor</span>
                 </a>
@@ -100,9 +100,17 @@
             <div class="sidebar-footer">
 
                 <div class="read-only-badge">
-                    <span class="status-dot"></span>
-                    <span>Admin-only · Read-only</span>
+                    <span class="status-dot role-coadmin" id="roleStatusDot"></span>
+                    <span id="roleLabel">Co-Admin · Read-only</span>
                 </div>
+
+                <button
+                    type="button"
+                    class="role-action-btn"
+                    id="roleActionBtn"
+                >
+                    Masuk Mode Admin
+                </button>
 
             </div>
 
@@ -414,6 +422,63 @@
         class="sidebar-overlay"
         id="sidebarOverlay"
     ></div>
+
+    <!-- =========================================
+         ADMIN LOGIN MODAL
+    ========================================== -->
+    <div
+        class="modal-overlay hidden"
+        id="adminLoginModal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="adminModalTitle"
+    >
+        <div class="modal-card">
+            <div class="modal-header">
+                <div>
+                    <h3 id="adminModalTitle">Masuk Mode Admin</h3>
+                    <p>Masukkan kode akses Admin untuk membuka informasi honor &amp; keuangan.</p>
+                </div>
+                <button
+                    type="button"
+                    class="modal-close-btn"
+                    id="adminModalCloseBtn"
+                    aria-label="Tutup"
+                >&times;</button>
+            </div>
+
+            <form id="adminLoginForm" class="modal-body">
+                <label for="adminCodeInput" class="modal-label">Kode Akses Admin</label>
+                <input
+                    type="password"
+                    id="adminCodeInput"
+                    class="modal-input"
+                    placeholder="Masukkan kode akses..."
+                    autocomplete="current-password"
+                    required
+                >
+                <p id="adminCodeError" class="modal-error hidden">
+                    Kode akses salah. Silakan coba lagi.
+                </p>
+
+                <div class="modal-actions">
+                    <button
+                        type="button"
+                        class="btn-secondary"
+                        id="adminCancelBtn"
+                    >
+                        Batal
+                    </button>
+                    <button
+                        type="submit"
+                        class="btn-primary"
+                    >
+                        Masuk Admin
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 
 
     <!-- =========================================
