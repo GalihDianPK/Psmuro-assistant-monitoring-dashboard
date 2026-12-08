@@ -956,15 +956,15 @@ img {
     left: 0;
     z-index: 4;
     background: #ffffff;
-    min-width: 105px;
-    max-width: 105px;
+    min-width: 126px;
+    max-width: 126px;
     box-shadow: 1px 0 0 #edf0f2;
 }
 
 .data-table.sticky-cols th:nth-child(2),
 .data-table.sticky-cols td:nth-child(2) {
     position: sticky;
-    left: 105px;
+    left: 126px;
     z-index: 4;
     background: #ffffff;
     box-shadow: 3px 0 6px -2px rgba(0, 0, 0, 0.08);
@@ -1797,6 +1797,40 @@ img {
 .shift-cell small {
     font-size: 11px;
     color: var(--muted);
+}
+
+/* =========================================================
+   DATE & INPUT TIME CELL
+   ========================================================= */
+
+.date-cell {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    line-height: 1.35;
+}
+
+.date-cell span {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text);
+}
+
+.date-cell small {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--text-secondary);
+    font-variant-numeric: tabular-nums;
+}
+
+.th-shift-sub {
+    display: block;
+    margin-top: 2px;
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--text-muted);
+    text-transform: none;
+    letter-spacing: 0;
 }
 
 

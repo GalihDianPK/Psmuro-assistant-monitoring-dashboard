@@ -1162,6 +1162,8 @@
         const endIndex = pageSize === "all" ? totalRecords : Math.min(startIndex + pageSize, totalRecords);
         const pagedRecords = sortedRecords.slice(startIndex, endIndex);
 
+        const shifts = state.data?.shifts || {};
+
         el.pageContainer.innerHTML = `
             <div class="page-header">
                 <div>
@@ -1175,15 +1177,15 @@
                     <table class="data-table sticky-cols">
                         <thead>
                             <tr>
-                                <th>Tanggal</th>
+                                <th title="Tanggal dan waktu absen diinput">Tanggal &amp; Waktu</th>
                                 <th>Nama</th>
                                 <th>Lokasi</th>
                                 <th>Job</th>
-                                <th>Shift 1</th>
-                                <th>Shift 2</th>
-                                <th>Shift 3</th>
-                                <th>Shift 4</th>
-                                <th>Shift 5</th>
+                                <th>Shift 1${shifts.A ? `<small class="th-shift-sub">${escapeHTML(shifts.A)}</small>` : ""}</th>
+                                <th>Shift 2${shifts.B ? `<small class="th-shift-sub">${escapeHTML(shifts.B)}</small>` : ""}</th>
+                                <th>Shift 3${shifts.C ? `<small class="th-shift-sub">${escapeHTML(shifts.C)}</small>` : ""}</th>
+                                <th>Shift 4${shifts.D ? `<small class="th-shift-sub">${escapeHTML(shifts.D)}</small>` : ""}</th>
+                                <th>Shift 5${shifts.E ? `<small class="th-shift-sub">${escapeHTML(shifts.E)}</small>` : ""}</th>
                                 <th>Total Shift</th>
                             </tr>
                         </thead>
@@ -1250,9 +1252,16 @@
     }
 
     function createAttendanceRow(record) {
+        const inputTime = formatTime(record.date);
+
         return `
             <tr>
-                <td>${formatDate(record.date)}</td>
+                <td>
+                    <div class="date-cell">
+                        <span>${formatDate(record.date)}</span>
+                        <small title="Waktu absen diinput">${inputTime !== "-" ? `${escapeHTML(inputTime)} WIB` : "Waktu: -"}</small>
+                    </div>
+                </td>
                 <td><strong>${escapeHTML(record.assistantName || "-")}</strong></td>
                 <td>${escapeHTML(getLabName(record.teachingLocation))}</td>
                 <td>${escapeHTML(getJobName(record.job))}</td>
@@ -1881,6 +1890,42 @@
         return new Intl.DateTimeFormat("id-ID", {
             day: "2-digit", month: "short", year: "numeric"
         }).format(date);
+    }
+
+    // ========================================================
+    // FORMAT - TIME
+    // ========================================================
+
+    function formatTime(dateString) {
+        if (!dateString) return "-";
+
+        const str = String(dateString).trim();
+        const isoMatch = str.match(/T(\d{2}):(\d{2})(?::(\d{2}))?/);
+
+        if (isoMatch) {
+            const hh = isoMatch[1];
+            const mm = isoMatch[2];
+            const ss = isoMatch[3] || "00";
+
+            if (hh === "00" && mm === "00" && ss === "00") {
+                return "-";
+            }
+
+            return `${hh}:${mm}:${ss}`;
+        }
+
+        const date = new Date(str);
+        if (Number.isNaN(date.getTime())) return "-";
+
+        const hh = String(date.getHours()).padStart(2, "0");
+        const mm = String(date.getMinutes()).padStart(2, "0");
+        const ss = String(date.getSeconds()).padStart(2, "0");
+
+        if (hh === "00" && mm === "00" && ss === "00") {
+            return "-";
+        }
+
+        return `${hh}:${mm}:${ss}`;
     }
 
     // ========================================================
