@@ -40,15 +40,6 @@
 (() => {
     "use strict";
 
-    // ========================================================
-    // ROLE / ACCESS CONFIG
-    // ========================================================
-    // Default role: "coadmin" (tanpa info honor & keuangan).
-    // Untuk mengubah kode akses Admin, ganti ADMIN_CODE_HASH
-    // dengan hash SHA-256 dari kode akses baru.
-    // Kode akses default: psmuro2026
-    // ========================================================
-
     const ROLE_STORAGE_KEY = "psmuro_dashboard_role";
     const ADMIN_CODE_HASH = "3c3078b34490499d788f67dce4088f4929c7706126ccc67ce13968e5d23b75a4";
 
